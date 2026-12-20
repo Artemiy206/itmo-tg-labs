@@ -26,6 +26,14 @@ class Settings:
     log_level: str = "INFO"
     health_port: int = 8080
 
+    llm_base_url: str = field(default="", repr=False)
+    llm_api_key: str = field(default="", repr=False)
+    llm_model: str = ""
+    history_messages: int = 12
+    context_chars: int = 12000
+    max_tokens: int = 1024
+    llm_timeout: int = 120
+
     @classmethod
     def load(
         cls, env_file: Path | str = ".env", *, environ: Mapping[str, str] | None = None
@@ -76,7 +84,49 @@ class Settings:
         level = value("LOG_LEVEL", "INFO").upper()
         if level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
             raise ConfigError("LOG_LEVEL: используйте DEBUG, INFO, WARNING, ERROR или CRITICAL.")
+
+        def required(key):
+            result = value(key).strip()
+            if not result or "\n" in result or "\r" in result:
+                raise ConfigError(f"{key}: задайте непустое значение в одну строку.")
+            return result
+
+        def number(key, default, minimum, maximum):
+            try:
+                result = int(value(key, str(default)))
+                if minimum <= result <= maximum:
+                    return result
+            except ValueError:
+                pass
+            raise ConfigError(f"{key}: нужно целое число от {minimum} до {maximum}.")
+
+        url = required("LLM_BASE_URL").rstrip("/")
+        try:
+            api = urlsplit(url)
+            local = api.hostname in {"localhost", "127.0.0.1", "::1"}
+            if (
+                not api.hostname
+                or api.username is not None
+                or api.query
+                or api.fragment
+                or api.port == 0
+                or any(c.isspace() for c in url)
+                or (api.scheme != "https" and not (local and api.scheme == "http"))
+            ):
+                raise ValueError
+        except ValueError:
+            raise ConfigError("LLM_BASE_URL: укажите HTTPS API или локальный HTTP API.") from None
+        model = required("LLM_MODEL")
+        if len(model) > 160 or any(c.isspace() for c in model):
+            raise ConfigError("LLM_MODEL: укажите идентификатор модели без пробелов.")
         return cls(
+            llm_base_url=url,
+            llm_api_key=required("LLM_API_KEY"),
+            llm_model=model,
+            history_messages=number("HISTORY_MESSAGES", 12, 2, 200),
+            context_chars=number("CONTEXT_CHARS", 12000, 512, 1000000),
+            max_tokens=number("MAX_TOKENS", 1024, 1, 32768),
+            llm_timeout=number("LLM_TIMEOUT", 120, 1, 600),
             bot_token=token,
             postgres_password=password,
             telegram_proxy_url=proxy,

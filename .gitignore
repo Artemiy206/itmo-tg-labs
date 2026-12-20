@@ -14,3 +14,9 @@ htmlcov/
 .idea/
 /docs/verification.md
 /docs/presentations/*-notes.md
+
+.env.*
+!.env.example
+runs/
+*.log
+.DS_Store

@@ -25,6 +25,13 @@ services:
     build: .
     restart: unless-stopped
     environment:
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-120}
+      MAX_TOKENS: ${MAX_TOKENS:-1024}
+      HISTORY_MESSAGES: ${HISTORY_MESSAGES:-12}
+      CONTEXT_CHARS: ${CONTEXT_CHARS:-12000}
       BOT_TOKEN: ${BOT_TOKEN:?Задайте BOT_TOKEN}
       TELEGRAM_PROXY_URL: ${TELEGRAM_PROXY_URL:-}
       POSTGRES_HOST: db

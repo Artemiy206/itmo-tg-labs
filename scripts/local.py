@@ -50,7 +50,14 @@ def prepare_env(
     merged = {**values, **updates}
     if cloud and not merged.get("TELEGRAM_PROXY_URL"):
         raise ConfigError("Для облака необходимо указать внешний прокси Telegram.")
-    Settings.load(path, environ=merged)
+    for key, prompt in (
+        ("LLM_BASE_URL", "Адрес API, включая /v1"),
+        ("LLM_MODEL", "Имя модели"),
+        ("LLM_API_KEY", "Ключ API (для локального API без ключа введите local)"),
+    ):
+        if not merged.get(key):
+            updates[key] = ask(f"{prompt} (ввод скрыт): ").strip()
+    Settings.load(path, environ={**merged, **updates})
     if not path.exists():
         private_write(path, "# Секретные настройки. Не добавляйте этот файл в Git.\n")
     for key, value in updates.items():

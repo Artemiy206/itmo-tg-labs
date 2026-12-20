@@ -120,3 +120,38 @@ async def test_real_db_password_restart_health_and_persistence(database):
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
         await pool.close()
+
+
+async def test_lab1_profiles_and_turns_across_pools(database):
+    from app.storage import Profile, Storage
+
+    settings, *_ = database
+    pool = await create_pool(settings)
+    try:
+        db = Storage(pool)
+        await db.initialize()
+        await db.switch(101, "quiz")
+        await db.set_temperature(101, 0.7)
+        await db.save(101, "O'Reilly", "ответ")
+        await db.save(101, "ещё", "два")
+        assert await db.profile(202) == Profile()
+        await db.save(202, "свой", "диалог")
+    finally:
+        await pool.close()
+
+    pool = await create_pool(settings)
+    try:
+        db = Storage(pool)
+        await db.initialize()
+        assert await db.profile(101) == Profile("quiz", 0.7)
+        assert await db.history(101, 2) == [("O'Reilly", "ответ"), ("ещё", "два")]
+        assert await db.history(101, 1) == [("ещё", "два")]
+        await db.reset(101)
+        assert not await db.history(101, 5)
+        assert await db.profile(101) == Profile("quiz", 0.7)
+        assert await db.history(202, 5) == [("свой", "диалог")]
+        await db.switch(202, "translate")
+        assert not await db.history(202, 5)
+        assert await db.profile(202) == Profile("translate", 0.3)
+    finally:
+        await pool.close()

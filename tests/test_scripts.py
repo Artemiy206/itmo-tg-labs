@@ -7,6 +7,8 @@ from dotenv import dotenv_values
 from scripts.common import CommandError, run_command
 from scripts.local import compose_command, prepare_env
 
+MODEL_ENV = {"LLM_BASE_URL": "https://example.org/v1", "LLM_API_KEY": "fake", "LLM_MODEL": "test"}
+
 
 def test_first_setup_and_repeat_preserve_secrets(tmp_path):
     # Arrange
@@ -14,9 +16,9 @@ def test_first_setup_and_repeat_preserve_secrets(tmp_path):
     root.mkdir()
     prompt = Mock(side_effect=["123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk", ""])
     # Act
-    path = prepare_env(root, cloud=False, ask=prompt, environ={})
+    path = prepare_env(root, cloud=False, ask=prompt, environ=MODEL_ENV)
     first = path.read_bytes()
-    prepare_env(root, cloud=False, ask=Mock(side_effect=AssertionError), environ={})
+    prepare_env(root, cloud=False, ask=Mock(side_effect=AssertionError), environ=MODEL_ENV)
     # Assert
     assert path.read_bytes() == first
     assert len(dotenv_values(path)["POSTGRES_PASSWORD"]) >= 24
@@ -26,13 +28,13 @@ def test_first_setup_and_repeat_preserve_secrets(tmp_path):
 def test_cloud_requires_proxy_and_has_separate_password(tmp_path):
     # Arrange
     token = "123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk"
-    prepare_env(tmp_path, cloud=False, ask=Mock(side_effect=[token, ""]), environ={})
+    prepare_env(tmp_path, cloud=False, ask=Mock(side_effect=[token, ""]), environ=MODEL_ENV)
     # Act
     path = prepare_env(
         tmp_path,
         cloud=True,
         ask=Mock(side_effect=[token, "socks5://user:p%40ss@proxy:1080"]),
-        environ={},
+        environ=MODEL_ENV,
     )
     # Assert
     config = dotenv_values(path)
@@ -48,7 +50,7 @@ def test_cloud_empty_proxy_fails_before_creating_file(tmp_path):
             tmp_path,
             cloud=True,
             ask=Mock(side_effect=["123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk", ""]),
-            environ={},
+            environ=MODEL_ENV,
         )
     assert not (tmp_path / ".env.cloud").exists()
 
@@ -383,8 +385,10 @@ def test_setup_only_checks_real_credentials_without_starting_bot(tmp_path, monke
         tmp_path,
         cloud=False,
         ask=Mock(side_effect=["123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk", ""]),
-        environ={},
+        environ=MODEL_ENV,
     )
+    for key, value in MODEL_ENV.items():
+        monkeypatch.setenv(key, value)
     commands = Mock(return_value="")
     database = AsyncMock()
     launch = Mock()
