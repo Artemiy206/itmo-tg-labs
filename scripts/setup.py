@@ -144,12 +144,17 @@ async def check(path):
         return telegram + " Проверьте подключение к API."
 
 
-def terminal(path):
+def terminal(path, *, api_only=False):
     if not sys.stdin.isatty():
         raise ConfigError("Откройте настройку в интерактивном терминале.")
     print("Оставьте поле пустым, чтобы сохранить текущее значение.")
-    values = {"BOT_TOKEN": getpass.getpass("Токен @BotFather (скрыт): ")}
-    if input("Настроить API сейчас? [y/N] ").strip().lower() in {"y", "да", "д"}:
+    values = {}
+    if api_only:
+        if not read(path).get("BOT_TOKEN"):
+            raise ConfigError("Сначала сохраните токен через Setup.command.")
+    else:
+        values["BOT_TOKEN"] = getpass.getpass("Токен @BotFather (скрыт): ")
+    if api_only or input("Настроить API сейчас? [y/N] ").strip().lower() in {"y", "да", "д"}:
         values.update(
             LLM_BASE_URL=input("Базовый HTTPS-адрес API: "),
             LLM_MODEL=input("Имя модели: "),
@@ -173,7 +178,7 @@ def main(action):
         elif action == "check":
             print(asyncio.run(check(path)))
         else:
-            print(terminal(path))
+            print(terminal(path, api_only=action == "api"))
         return 0
     except ConfigError as exc:
         print(str(exc))

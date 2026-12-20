@@ -11,7 +11,7 @@ def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description="Настройка учебного Telegram-бота")
     commands = root.add_subparsers(dest="mode", required=True)
     setup = commands.add_parser("configure", help="Настройка Telegram и внешней модели")
-    setup.add_argument("task", choices=["status", "save", "check", "ready", "terminal"])
+    setup.add_argument("task", choices=["status", "save", "check", "ready", "terminal", "api"])
     local = commands.add_parser("local", help="Локальная разработка")
     local.add_argument(
         "action", nargs="?", default="up", choices=["up", "stop", "status", "logs", "health"]
