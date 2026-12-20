@@ -4,6 +4,12 @@ Python 3.12 · aiogram 3.31 · asyncpg · PostgreSQL 16 · Chat Completions
 
 В корне проекта находятся исходники и конфигурация. В docs лежат [отчёт](docs/lab1-report.pdf), [данные эксперимента](docs/results/), [план защиты](docs/defense.md), [задание](docs/labs-guide.md) и [справка по исходному шаблону](docs/template-readme.md). Старое описание эхо-бота в справке относится только к исходному шаблону.
 
+## TokenRouter на Mac
+
+Если токен Telegram уже сохранён, выполни в каталоге проекта `bash TokenRouter.command`. При первом запуске вставь только [ключ TokenRouter](https://www.tokenrouter.com/console/token) в скрытое поле и нажми Enter. Для замены ключа используй `bash TokenRouter.command --new-key`.
+
+Маршрут [deepseek/deepseek-v4.1-flash-1214-free](https://www.tokenrouter.com/models/deepseek/deepseek-v4.1-flash-1214-free/) использует https://api.tokenrouter.com/v1/chat/completions. Скрипт проверяет Telegram и выполняет один короткий запрос к модели, затем запускает базу и бота при успешных проверках. Платного резервного маршрута в коде нет. Доступность бесплатной модели зависит от провайдера.
+
 ## Быстрый старт на Mac с внешним API
 
 1. Открой Setup.command двойным щелчком либо выполни в каталоге проекта команду bash Setup.command. Для настройки нужны Python 3.12 и Tk (для окна можно использовать другой установленный Python 3). При отсутствии Tk доступен скрытый ввод в терминале.
