@@ -10,6 +10,8 @@ from scripts.local import local_main
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description="Настройка учебного Telegram-бота")
     commands = root.add_subparsers(dest="mode", required=True)
+    setup = commands.add_parser("configure", help="Настройка Telegram и внешней модели")
+    setup.add_argument("task", choices=["status", "save", "check", "ready", "terminal"])
     local = commands.add_parser("local", help="Локальная разработка")
     local.add_argument(
         "action", nargs="?", default="up", choices=["up", "stop", "status", "logs", "health"]
@@ -37,6 +39,10 @@ def main() -> int:
     args = parser().parse_args()
     root = Path(__file__).resolve().parents[1]
     try:
+        if args.mode == "configure":
+            from scripts.setup import main as configure
+
+            return configure(args.task)
         if args.mode == "local":
             return local_main(root, args.action, args.setup_only)
         return cloud_main(root, args)

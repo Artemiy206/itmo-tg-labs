@@ -20,3 +20,5 @@ htmlcov/
 runs/
 *.log
 .DS_Store
+.tmp_*
+*.dump
