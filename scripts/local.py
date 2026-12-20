@@ -3,6 +3,7 @@ import getpass
 import hashlib
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
@@ -66,12 +67,21 @@ def prepare_env(
     return path
 
 
+def compose_cli() -> list[str]:
+    """Homebrew может поставить Compose v2+ отдельно от Docker CLI."""
+    if shutil.which("docker-compose"):
+        try:
+            run_command(["docker", "compose", "version"], label="Docker Compose")
+        except CommandError:
+            return ["docker-compose"]
+    return ["docker", "compose"]
+
+
 def compose_command(root: Path) -> list[str]:
     # Compose требует ASCII-имя проекта, даже если каталог назван по-русски.
     project = "itmo-local-" + hashlib.sha256(str(root.resolve()).encode("utf-8")).hexdigest()[:10]
     return [
-        "docker",
-        "compose",
+        *compose_cli(),
         "--project-name",
         project,
         "--project-directory",
@@ -94,7 +104,7 @@ def local_main(root: Path, action: str, setup_only: bool) -> int:
     if action == "health":
         return subprocess.call([sys.executable, "-m", "app.healthcheck"], cwd=root)
     run_command(["docker", "info"], label="Docker недоступен: запустите Docker Desktop/Engine")
-    run_command(["docker", "compose", "version"], label="Проверка Docker Compose")
+    run_command([*compose_cli(), "version"], label="Проверка Docker Compose")
     if action == "up":
         path = prepare_env(root, cloud=False)
         settings = Settings.load(path)

@@ -63,7 +63,7 @@ def test_compose_uses_absolute_paths(tmp_path):
     # Assert
     assert str(root / "compose.yaml") in command
     assert str(root / ".env") in command
-    assert command[:2] == ["docker", "compose"]
+    assert command[:2] == ["docker", "compose"] or command[0] == "docker-compose"
     assert command[command.index("--project-name") + 1].isascii()
 
 
@@ -420,3 +420,13 @@ def test_custom_vm_configuration_is_remembered(tmp_path):
     # Assert
     assert deployment.state["config"]["memory"] == 2
     assert len(fake.created) == 4
+
+
+def test_standalone_compose_is_fallback(monkeypatch):
+    from scripts import local
+
+    monkeypatch.setattr(local.shutil, "which", lambda name: "/opt/bin/docker-compose")
+    monkeypatch.setattr(local, "run_command", Mock(side_effect=CommandError("no plugin")))
+    assert local.compose_cli() == ["docker-compose"]
+    monkeypatch.setattr(local, "run_command", Mock(return_value="v2"))
+    assert local.compose_cli() == ["docker", "compose"]

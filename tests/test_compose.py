@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from scripts.common import compose_quote
-from scripts.local import compose_command
+from scripts.local import compose_cli, compose_command
 
 
 @pytest.mark.skipif(not shutil.which("docker"), reason="Docker CLI не установлен")
@@ -46,8 +46,7 @@ def test_local_and_cloud_compose_ports_credentials_and_healthchecks(tmp_path):
     local = config(command)
     cloud = config(
         [
-            "docker",
-            "compose",
+            *compose_cli(),
             "--env-file",
             str(env_file),
             "-f",

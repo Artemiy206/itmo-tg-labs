@@ -17,14 +17,6 @@ if ! docker info >/dev/null 2>&1; then
         exit 1
     fi
 fi
-if ! docker compose version >/dev/null 2>&1 && command -v docker-compose >/dev/null; then
-    # Для Homebrew с отдельным Compose сохраняем текущий адрес Docker.
-    endpoint="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
-    export DOCKER_HOST="${DOCKER_HOST:-$endpoint}"
-    export DOCKER_CONFIG="$PWD/.deploy/docker-cli"
-    mkdir -p "$DOCKER_CONFIG/cli-plugins"
-    ln -sfn "$(command -v docker-compose)" "$DOCKER_CONFIG/cli-plugins/docker-compose"
-fi
 server=""
 cleanup() {
     if [[ -n "$server" ]]; then
