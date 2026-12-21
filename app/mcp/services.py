@@ -48,7 +48,7 @@ async def get_json(session, url, params):
                 ) from e
 
 
-async def weather(session, city, fetch=get_json):
+async def geocode(session, city, fetch=get_json):
     parts = [s.strip().casefold() for s in city.split(",")]
     if not all(parts) or len(parts) > 3:
         raise Fault("weather_city")
@@ -75,9 +75,21 @@ async def weather(session, city, fetch=get_json):
             if not (-90 <= lat <= 90 and -180 <= lon <= 180):
                 raise ValueError
             candidates[(lat, lon)] = place
-        if len(candidates) != 1:
-            return Weather(options=list(candidates.values())).model_dump()
-        (lat, lon), place = next(iter(candidates.items()))
+        return candidates
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as e:
+        raise Fault("weather_data") from e
+
+
+async def weather(session, city, fetch=get_json, *, location=None):
+    try:
+        if location:
+            lat, lon = location.latitude, location.longitude
+            place = Place(**location.model_dump(exclude={"latitude", "longitude"}))
+        else:
+            candidates = await geocode(session, city, fetch)
+            if len(candidates) != 1:
+                return Weather(options=list(candidates.values())).model_dump()
+            (lat, lon), place = next(iter(candidates.items()))
         res = await fetch(
             session,
             FORECAST,

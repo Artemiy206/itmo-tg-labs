@@ -65,7 +65,7 @@ async def test_real_concurrent_confirmation():
             with pytest.raises(Fault):
                 await db.commit(10, key, {**args, "text": "Другое"})
             async with connect(Bridge(), cfg, db=params) as mcp:
-                assert len(mcp.tools) == 3 and len(await mcp.week()) == 7
+                assert len(mcp.tools) == 4 and len(await mcp.week()) == 7
                 with pytest.raises(Fault):
                     await mcp.call("add_reminder", args, owner=11, key=key)
                 results = await asyncio.gather(

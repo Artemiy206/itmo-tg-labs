@@ -151,3 +151,40 @@ DESCRIPTIONS = {
     "remind_at в ISO 8601 со смещением.",
 }
 WEEK = "schedule://current-week"
+
+CATALOG = "materials://catalog"
+
+
+class Document(Strict):
+    id: Literal["mcp", "context", "schema", "retry"]
+    title: City
+
+
+class Catalog(Strict):
+    documents: list[Document] = Field(max_length=10)
+
+
+class Search(Strict):
+    query: str = Field(min_length=1, max_length=512)
+    limit: int = Field(default=5, ge=1, le=5)
+
+
+class Hit(Document):
+    excerpt: str = Field(min_length=1, max_length=600)
+
+
+class Matches(Strict):
+    hits: list[Hit] = Field(max_length=5)
+
+
+class Location(Place):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+    def label(self):
+        return f"{self.city}, {self.country}, {self.region}"
+
+
+INPUT["search_materials"] = Search
+OUTPUT["search_materials"] = Matches
+DESCRIPTIONS["search_materials"] = "Поиск по четырём учебным конспектам с указанием источника."

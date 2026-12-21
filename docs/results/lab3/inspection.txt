@@ -1,0 +1,10 @@
+2025-11-25
+get_weather ['city'] ['observation', 'options']
+get_schedule ['date'] ['date', 'lessons']
+add_reminder ['text', 'remind_at'] ['id', 'remind_at', 'timezone', 'created']
+search_materials ['query', 'limit'] ['hits']
+materials://catalog ['mcp', 'context', 'schema', 'retry']
+search_materials: retry
+schedule://current-week ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']
+{'date': '2026-10-12', 'lessons': [{'start': '10:00', 'end': '11:30', 'title': 'Программирование', 'location': 'Аудитория 101'}, {'start': '11:40', 'end': '13:10', 'title': 'Практикум', 'location': 'Аудитория 204'}]}
+add_reminder: denied

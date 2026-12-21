@@ -11,7 +11,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from pydantic import AnyUrl
 
-from app.mcp.contracts import INPUT, OUTPUT, WEEK, Fault
+from app.mcp.contracts import CATALOG, INPUT, OUTPUT, WEEK, Catalog, Fault
 
 log = logging.getLogger(__name__)
 OFFLINE = "Инструменты MCP сейчас недоступны. Попробуйте позже."
@@ -63,6 +63,16 @@ class Bridge:
             self.tools.clear()
             raise Fault(OFFLINE) from e
 
+    async def catalog(self):
+        if CATALOG not in self.resources:
+            raise Fault(OFFLINE)
+        try:
+            async with asyncio.timeout(6):
+                result = await self.session.read_resource(AnyUrl(CATALOG))
+                return Catalog.model_validate_json(result.contents[0].text)
+        except Exception as e:
+            raise Fault("Каталог недоступен.") from e
+
     async def week(self):
         if WEEK not in self.resources:
             raise Fault(OFFLINE)
@@ -83,11 +93,11 @@ class Bridge:
         except Exception as e:
             raise Fault("Не удалось прочитать расписание недели.") from e
 
-    async def call(self, name, args, *, owner=None, key=None):
+    async def call(self, name, args, *, owner=None, key=None, location=None):
         tool = self.tools.get(name)
         if not tool:
             raise Fault(OFFLINE)
-        meta = None
+        meta = {"location": location.model_dump(), "grant": self.grant} if location else None
         if name == "add_reminder":
             if not owner or not key:
                 raise Fault("Нужно подтверждение.")

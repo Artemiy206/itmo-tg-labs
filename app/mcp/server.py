@@ -17,7 +17,8 @@ from mcp.server.stdio import stdio_server
 from pydantic import AnyUrl
 
 from app.agent.store import Store
-from app.mcp.contracts import DESCRIPTIONS, INPUT, OUTPUT, WEEK, Fault
+from app.mcp.contracts import CATALOG, DESCRIPTIONS, INPUT, OUTPUT, WEEK, Fault, Location
+from app.mcp.materials import catalog_data, search
 from app.mcp.services import DEFAULT, schedule, timetable, weather, week
 
 
@@ -50,12 +51,21 @@ def make_server(days, tz, session, store=None, capability=None, clock=lambda: da
     async def resources():
         return [
             types.Resource(
+                uri=AnyUrl(CATALOG), name="Учебные материалы", mimeType="application/json"
+            ),
+            types.Resource(
                 uri=AnyUrl(WEEK), name="Расписание текущей недели", mimeType="application/json"
-            )
+            ),
         ]
 
     @server.read_resource()
     async def read(uri):
+        if str(uri) == CATALOG:
+            return [
+                ReadResourceContents(
+                    content=catalog_data().model_dump_json(), mime_type="application/json"
+                )
+            ]
         if str(uri) != WEEK:
             raise ValueError("unknown resource")
         return [
@@ -69,10 +79,23 @@ def make_server(days, tz, session, store=None, capability=None, clock=lambda: da
     async def call(name, arguments):
         try:
             parsed = INPUT[name].model_validate(arguments)
+            if name == "search_materials":
+                return search(parsed)
             if name == "get_schedule":
                 return schedule(days, parsed.date)
             if name == "get_weather":
-                return await weather(session, parsed.city)
+                ctx = server.request_context.meta
+                info = ctx.model_dump() if ctx else {}
+                location = None
+                if "location" in info:
+                    if not capability or not secrets.compare_digest(
+                        capability, info.get("grant", "")
+                    ):
+                        raise Fault("denied")
+                    location = Location.model_validate(info["location"])
+                    if location.city != parsed.city:
+                        raise Fault("denied")
+                return await weather(session, parsed.city, location=location)
             ctx = server.request_context.meta
             meta = ctx.model_dump() if ctx else {}
             if (
