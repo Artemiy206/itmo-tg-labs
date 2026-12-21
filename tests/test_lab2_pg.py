@@ -1,23 +1,38 @@
 """LAB2_TEST_DB=1 запускает проверку в одноразовой схеме настроенной БД."""
 
 import asyncio
+import json
 import os
+from dataclasses import replace
 from datetime import UTC, datetime
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import asyncpg
 import pytest
 
-from app.agent.service import Event
+from app.agent.service import Agent, Approval, Event
 from app.agent.store import MIGRATION, Store
 from app.config import Settings
 from app.mcp.client import Bridge, connect
 from app.mcp.contracts import Fault
+from app.storage import Storage
 
 
 @pytest.mark.skipif(os.getenv("LAB2_TEST_DB") != "1", reason="Нужна PostgreSQL и LAB2_TEST_DB=1")
 async def test_real_concurrent_confirmation():
-    cfg = Settings.load()
+    cfg = Settings.load(
+        environ={
+            **os.environ,
+            "BOT_TOKEN": "123:test",
+            "LLM_BASE_URL": "https://example.org/v1",
+            "LLM_MODEL": "test",
+            "LLM_API_KEY": "test",
+            "TELEGRAM_PROXY_URL": "",
+            "SCHEDULE_PATH": "",
+            "SCHEDULE_ZONE": "Europe/Moscow",
+        }
+    )
     params = dict(
         host=cfg.postgres_host,
         port=cfg.postgres_port,
@@ -83,6 +98,34 @@ async def test_real_concurrent_confirmation():
             assert sum(r["created"] for r in concurrent) == 1
             assert len({r["id"] for r in concurrent}) == 1
             assert await pool.fetchval("SELECT count(*) FROM reminders") == 2
+            async with connect(Bridge(), cfg, db=params) as mcp:
+                storage = Storage(pool)
+                await storage.initialize()
+                model = AsyncMock()
+                agent = Agent(storage, model, replace(cfg, local_router=False), db, mcp)
+                assert "get_schedule" in await agent.process(20, "/tools", 1)
+                assert tz in await agent.process(20, "/timezone " + tz, 2)
+                model.complete.return_value = {
+                    "tool_calls": [
+                        {
+                            "id": "a",
+                            "type": "function",
+                            "function": {"name": "add_reminder", "arguments": json.dumps(args)},
+                        }
+                    ]
+                }
+                text = "Напомни 12 октября 2099 в 11:00 сдать отчёт"
+                approvals = await asyncio.gather(*(agent.process(20, text, 3) for _ in range(2)))
+                assert isinstance(approvals[0], Approval) and approvals[0] == approvals[1]
+                button = "yes:" + str(approvals[0].key)
+                assert "недействительно" in await agent.process(21, "", 4, button)
+                assert await pool.fetchval("SELECT count(*) FROM reminders WHERE owner=20") == 0
+                assert "создано" in await agent.process(20, "", 4, button)
+                why = await agent.process(20, "/why", 5)
+                assert "add_reminder" in why and tz in why and args["text"] not in why
+                assert "недействительно" in await agent.process(20, "", 4, button)
+                assert await pool.fetchval("SELECT count(*) FROM reminders WHERE owner=20") == 1
+                assert await pool.fetchval("SELECT count(*) FROM proposals WHERE owner=20") == 1
     finally:
         await conn.execute("DROP SCHEMA " + schema + " CASCADE")
         await conn.close()

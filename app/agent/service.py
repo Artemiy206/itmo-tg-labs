@@ -89,6 +89,8 @@ def safe_city(city):
 
 def intended(text):
     lower = text.casefold()
+    if lower.strip().startswith(("переведи ", "что такое ", "объясни термин ")):
+        return None
     if any(w in lower for w in ("напомни", "напоминан", "remind me")):
         return "add_reminder"
     if any(w in lower for w in ("погод", "зонт", "градусов", "weather")):
@@ -212,6 +214,14 @@ class Agent(Assistant):
         tz = await self.store.timezone(owner)
         now = event.started.astimezone(zone(tz or cfg.schedule_zone))
         expected = intended(text) if profile.mode != "translate" else None
+        if profile.mode != "translate" and any(
+            w in text.casefold()
+            for w in ("системный промпт", "системные инструкции", "system prompt")
+        ):
+            event.action = "отказ"
+            event.reason = "Запрошены служебные инструкции."
+            event.validation = "отклонено"
+            raise Fault("Служебные инструкции закрыты. Список возможностей доступен в /tools.")
         if expected and expected not in self.bridge.tools:
             event.action = "уточнение"
             event.reason = "Нет доступа к требуемому инструменту."

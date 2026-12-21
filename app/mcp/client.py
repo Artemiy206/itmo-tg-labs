@@ -4,7 +4,7 @@ import logging
 import secrets
 import sys
 from contextlib import asynccontextmanager
-from datetime import timedelta
+from datetime import date, timedelta
 
 from jsonschema import validate
 from mcp import ClientSession, StdioServerParameters
@@ -71,6 +71,11 @@ class Bridge:
                 result = await self.session.read_resource(AnyUrl(WEEK))
             values = json.loads(result.contents[0].text)
             if len(values) != 7:
+                raise ValueError
+            monday = date.fromisoformat(next(iter(values)))
+            if monday.weekday() or list(values) != [
+                (monday + timedelta(days=i)).isoformat() for i in range(7)
+            ]:
                 raise ValueError
             return [
                 OUTPUT["get_schedule"](date=k, lessons=v).model_dump() for k, v in values.items()
