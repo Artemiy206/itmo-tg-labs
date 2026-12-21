@@ -1,7 +1,7 @@
 ........................................................................ [ 46%]
 ........ss.............................................................. [ 92%]
-...........                                                              [100%]
+............                                                             [100%]
 =========================== short test summary info ============================
 SKIPPED [1] tests/test_integration.py:95: Включите RUN_INTEGRATION=1 для Docker-тестов
 SKIPPED [1] tests/test_integration.py:125: Включите RUN_INTEGRATION=1 для Docker-тестов
-153 passed, 2 skipped in 5.56s
+154 passed, 2 skipped in 5.33s

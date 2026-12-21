@@ -322,3 +322,41 @@ async def test_malformed_resource():
     b.session.read_resource.return_value = MagicMock(contents=[MagicMock(text=json.dumps(payload))])
     with pytest.raises(Fault, match="недели"):
         await b.week()
+
+
+async def test_native_tool_transport(agent):
+    from app.llm import Client
+
+    session = MagicMock()
+    response = session.post.return_value.__aenter__.return_value
+    response.status = 200
+    response.json = AsyncMock(
+        side_effect=[
+            {
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "content": None,
+                            "tool_calls": [tool("get_schedule", date="2026-10-12")],
+                        },
+                    }
+                ]
+            },
+            {
+                "choices": [
+                    {"finish_reason": "stop", "message": {"content": "2026-10-12\nЗанятий нет."}}
+                ]
+            },
+        ]
+    )
+    agent.client = Client(session, agent.config)
+    agent.bridge.call.return_value = {"date": "2026-10-12", "lessons": []}
+    assert await agent.process(1, "Покажи расписание", 6) == "2026-10-12\nЗанятий нет."
+    first, second = (call.kwargs["json"] for call in session.post.call_args_list)
+    assert first["tool_choice"] == "auto"
+    assert {t["function"]["name"] for t in first["tools"]} == set(agent.bridge.tools)
+    assert "tools" not in second
+    result = second["messages"][-1]
+    assert result["role"] == "tool" and result["tool_call_id"] == "call"
+    assert json.loads(result["content"])["data"] == agent.bridge.call.return_value
