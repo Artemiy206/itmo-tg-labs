@@ -107,12 +107,12 @@ class Client:
         self.session = session
         self.config = config
 
-    async def complete(self, messages, temperature):
+    async def complete(self, messages, temperature, *, tools=None):
         try:
             async with asyncio.timeout(self.config.llm_timeout):
                 start = monotonic()
                 try:
-                    return await self._request(messages, temperature)
+                    return await self._request(messages, temperature, tools)
                 except ModelError as error:
                     delay = error.retry_after
                     if (
@@ -123,17 +123,19 @@ class Client:
                         raise
                     logger.warning("HTTP 429. Повтор через %s с.", delay)
                     await asyncio.sleep(delay)
-                return await self._request(messages, temperature)
+                return await self._request(messages, temperature, tools)
         except TimeoutError:
             raise ModelError("Модель не успела ответить. Попробуйте ещё раз.") from None
 
-    async def _request(self, messages, temperature):
+    async def _request(self, messages, temperature, tools=None):
         cfg = self.config
         request_id = uuid4().hex
         started = monotonic()
         logger.info("llm start request=%s model=%s", request_id, cfg.llm_model)
         status = "error"
         options = {}
+        if tools:
+            options.update(tools=tools, tool_choice="auto")
         if (
             cfg.llm_base_url == "https://api.groq.com/openai/v1"
             and cfg.llm_model == "qwen/qwen3.8-27b"
@@ -164,6 +166,20 @@ class Client:
                         detail=http_detail(response.status),
                     )
                 data = await response.json(content_type=None)
+            if tools is not None:
+                try:
+                    choice = data["choices"][0]
+                    msg = choice["message"]
+                    if not isinstance(msg, dict):
+                        raise ValueError
+                    if not msg.get("tool_calls"):
+                        decode_reply(data)
+                    elif choice.get("finish_reason") not in ("stop", "tool_calls"):
+                        raise ValueError
+                except (KeyError, TypeError, IndexError, ValueError) as e:
+                    raise ModelError("Модель вернула некорректное решение.") from e
+                status = "ok"
+                return msg
             result = decode_reply(data)
             status = "ok"
             return result

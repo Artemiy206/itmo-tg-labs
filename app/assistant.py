@@ -5,6 +5,9 @@ from app.prompts import PROMPTS, TooLong, build_messages
 
 TEMPERATURES = ("0.0", "0.3", "0.7", "1.0")
 HELP = (
+    "/tools — инструменты и расписание недели\n"
+    "/weekly — занятия на неделю\n"
+    "/timezone Europe/Moscow — часовой пояс\n/why — последнее решение\n"
     "Я учебный ассистент. Напишите вопрос или выберите режим.\n"
     "/study — объясню программирование\n"
     "/translate — переведу текст, например «На английский: Привет»\n"
