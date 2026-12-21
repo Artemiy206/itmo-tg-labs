@@ -25,6 +25,8 @@ services:
     build: .
     restart: unless-stopped
     environment:
+      SCHEDULE_ZONE: ${SCHEDULE_ZONE:-Europe/Moscow}
+      SCHEDULE_PATH: ${SCHEDULE_PATH:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}

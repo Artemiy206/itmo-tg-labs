@@ -25,6 +25,9 @@ class Settings:
     postgres_user: str = "bot"
     log_level: str = "INFO"
     health_port: int = 8080
+    local_router: bool = False
+    schedule_path: str = ""
+    schedule_zone: str = "Europe/Moscow"
 
     llm_base_url: str = field(default="", repr=False)
     llm_api_key: str = field(default="", repr=False)
@@ -120,6 +123,9 @@ class Settings:
         if len(model) > 160 or any(c.isspace() for c in model):
             raise ConfigError("LLM_MODEL: укажите идентификатор модели без пробелов.")
         return cls(
+            local_router=value("LAB2_LOCAL_ROUTER") == "1",
+            schedule_path=value("SCHEDULE_PATH", ""),
+            schedule_zone=value("SCHEDULE_ZONE", "Europe/Moscow"),
             llm_base_url=url,
             llm_api_key=required("LLM_API_KEY"),
             llm_model=model,
