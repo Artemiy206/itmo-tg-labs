@@ -5,6 +5,9 @@ from uuid import uuid4
 from app.mcp.contracts import Fault, zone
 
 MIGRATION = (Path(__file__).parents[1] / "migrations/002_agent.sql").read_text(encoding="utf-8")
+MIGRATION += (Path(__file__).parents[1] / "migrations/003_supervisor.sql").read_text(
+    encoding="utf-8"
+)
 GONE = "Подтверждение недействительно, отменено или истекло. Создайте новый запрос."
 
 
@@ -40,7 +43,7 @@ class Store:
             )
         return name
 
-    async def prepare(self, owner, message, args, tz):
+    async def prepare(self, owner, message, args, tz, *, verified=False):
         async with self.pool.acquire() as db, db.transaction():
             saved = await db.fetchval(
                 "SELECT timezone FROM agent_users WHERE owner=$1 FOR UPDATE", owner
@@ -66,14 +69,15 @@ class Store:
             )
             key = uuid4()
             await db.execute(
-                """INSERT INTO proposals(id,owner,message_id,body,due,timezone)
-                VALUES($1,$2,$3,$4,$5,$6)""",
+                """INSERT INTO proposals(id,owner,message_id,body,due,timezone,schedule_verified)
+                VALUES($1,$2,$3,$4,$5,$6,$7)""",
                 key,
                 owner,
                 message,
                 args["text"],
                 datetime.fromisoformat(args["remind_at"]),
                 tz,
+                verified,
             )
             return key
 

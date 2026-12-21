@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import aiohttp
 
+from app.agent.trace import span, usage
 from app.config import Settings
 
 logger = logging.getLogger(__name__)
@@ -128,6 +129,10 @@ class Client:
             raise ModelError("Модель не успела ответить. Попробуйте ещё раз.") from None
 
     async def _request(self, messages, temperature, tools=None):
+        with span("llm", "completion") as step:
+            return await self._exchange(messages, temperature, tools, step)
+
+    async def _exchange(self, messages, temperature, tools, step):
         cfg = self.config
         request_id = uuid4().hex
         started = monotonic()
@@ -166,6 +171,9 @@ class Client:
                         detail=http_detail(response.status),
                     )
                 data = await response.json(content_type=None)
+            meta = data.get("usage") if isinstance(data, dict) else None
+            if isinstance(meta, dict):
+                usage(step, meta.get("prompt_tokens"), meta.get("completion_tokens"))
             if tools is not None:
                 try:
                     choice = data["choices"][0]

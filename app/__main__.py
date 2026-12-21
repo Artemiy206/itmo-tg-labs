@@ -5,8 +5,9 @@ import logging
 from aiogram import Dispatcher
 from aiohttp import ClientSession
 
-from app.agent.service import Agent
+from app.agent.delivery import Delivery
 from app.agent.store import MIGRATION, Store
+from app.agent.supervisor import Supervisor
 from app.config import ConfigError, Settings
 from app.db import create_pool
 from app.handlers.chat import make_router
@@ -23,6 +24,7 @@ logger = logging.getLogger("app")
 async def run(settings: Settings) -> None:
     state = HealthState()
     bot = create_bot(settings)
+    delivery = None
     worker = None
     runner = None
     session = None
@@ -50,7 +52,10 @@ async def run(settings: Settings) -> None:
             await asyncio.wait_for(ready.wait(), timeout=15)
         except TimeoutError:
             logger.warning("MCP initialization timed out")
-        assistant = Agent(storage, Client(session, settings), settings, Store(state.pool), bridge)
+        assistant = Supervisor(
+            storage, Client(session, settings), settings, Store(state.pool), bridge
+        )
+        delivery = asyncio.create_task(Delivery(state.pool, bridge, bot.send_message).run())
         dispatcher = Dispatcher()
         dispatcher.include_router(make_router())
         runner = await start_health_server(state, settings.health_port)
@@ -69,6 +74,9 @@ async def run(settings: Settings) -> None:
         if state.polling_task and not state.polling_task.done():
             state.polling_task.cancel()
             await asyncio.gather(state.polling_task, return_exceptions=True)
+        if delivery:
+            delivery.cancel()
+            await asyncio.gather(delivery, return_exceptions=True)
         if worker:
             worker.cancel()
             await asyncio.gather(worker, return_exceptions=True)

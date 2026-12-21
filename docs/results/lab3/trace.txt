@@ -1,0 +1,9 @@
+56b6c3ea-27d9-4fa1-9dd1-f5a46aef5797 · knowledge
+1. supervisor / process  20 мс · ok
+2. router / classify  0 мс · ok
+3. llm / completion  0 мс · ok
+4. knowledge / answer  6 мс · ok
+5. knowledge / read materials://catalog 1 мс · ok
+6. knowledge / call search_materials 5 мс · ok
+7. llm / completion  0 мс · ok
+8. telegram / reply  0 мс · ok

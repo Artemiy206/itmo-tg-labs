@@ -7,6 +7,8 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from aiogram.utils.chat_action import ChatActionSender
 
 from app.agent.service import Agent, Approval
+from app.agent.supervisor import Supervisor
+from app.agent.trace import span, tracing
 from app.assistant import Assistant
 
 logger = logging.getLogger(__name__)
@@ -28,6 +30,29 @@ def chunks(text):
 def make_router():
     router = Router(name="student")
     locks = WeakValueDictionary()
+
+    async def track(handler, event, data):
+        agent = data.get("assistant")
+        if not isinstance(agent, Supervisor):
+            return await handler(event, data)
+        msg = event.message if isinstance(event, CallbackQuery) else event
+        if (
+            not isinstance(msg, Message)
+            or msg.chat.type != "private"
+            or not event.from_user
+            or msg.chat.id != event.from_user.id
+        ):
+            return await handler(event, data)
+        async with tracing(agent.store.pool, event.from_user.id, "user_query"):
+            await agent.prefs.bind(event.from_user.id, msg.chat.id)
+            return await handler(event, data)
+
+    router.message.middleware(track)
+    router.callback_query.middleware(track)
+
+    async def send(msg, text, **kwargs):
+        with span("telegram", "reply"):
+            await msg.answer(text, parse_mode=None, **kwargs)
 
     @router.message(F.chat.type == "private", F.text)
     async def handle(message: Message, bot: Bot, assistant: Assistant):
@@ -51,18 +76,20 @@ def make_router():
                     inline_keyboard=[
                         [
                             InlineKeyboardButton(
-                                text="Подтвердить", callback_data=f"yes:{result.key}"
+                                text="Подтвердить", callback_data=f"{result.prefix}yes:{result.key}"
                             ),
-                            InlineKeyboardButton(text="Отменить", callback_data=f"no:{result.key}"),
+                            InlineKeyboardButton(
+                                text="Отменить", callback_data=f"{result.prefix}no:{result.key}"
+                            ),
                         ]
                     ]
                 )
-                await message.answer(result.text, parse_mode=None, reply_markup=buttons)
+                await send(message, result.text, reply_markup=buttons)
                 return
             for part in chunks(result):
-                await message.answer(part, parse_mode=None)
+                await send(message, part)
 
-    @router.callback_query(F.data.startswith("yes:") | F.data.startswith("no:"))
+    @router.callback_query(F.data.regexp(r"^(city)?(yes|no):"))
     async def approval(query: CallbackQuery, assistant: Agent):
         owner = query.from_user.id
         if (
@@ -76,6 +103,6 @@ def make_router():
         async with locks.setdefault(owner, asyncio.Lock()):
             result = await assistant.process(owner, "", query.message.message_id, query.data)
             for part in chunks(result):
-                await query.message.answer(part, parse_mode=None)
+                await send(query.message, part)
 
     return router
