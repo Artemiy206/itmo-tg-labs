@@ -15,6 +15,7 @@ from dotenv import dotenv_values, set_key
 from app.config import ConfigError, Settings
 from app.db import create_pool
 from scripts.common import CommandError, private_write, run_command
+from scripts.db_start import start_database
 
 
 def prepare_env(
@@ -111,17 +112,16 @@ def local_main(root: Path, action: str, setup_only: bool) -> int:
         if settings.postgres_host not in {"127.0.0.1", "localhost"}:
             raise ConfigError("Для локального запуска POSTGRES_HOST должен быть 127.0.0.1.")
         print("Запускаем PostgreSQL и ждём готовности…", flush=True)
-        run_command(
-            [*compose_command(root), "up", "-d", "--wait", "--wait-timeout", "90", "db"],
-            label="Запуск PostgreSQL; проверьте свободный порт и доступ к Docker Hub",
-            timeout=600,
-            cwd=root,
-            # Один раз разбираем настройки Python-парсером; Compose получает те же значения.
-            env={
-                **os.environ,
-                **{key.upper(): str(value) for key, value in asdict(settings).items()},
-            },
-        )
+        env = {**os.environ, **{key.upper(): str(value) for key, value in asdict(settings).items()}}
+        try:
+            start_database(compose_command(root), root, env, run_command)
+        except CommandError as exc:
+            try:
+                (root / "runs").mkdir(exist_ok=True)
+                (root / "runs" / "db-start.log").write_text(str(exc) + "\n", encoding="utf-8")
+            except OSError:
+                pass
+            raise
         try:
             asyncio.run(check_database(settings))
         except Exception:

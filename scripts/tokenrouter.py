@@ -6,7 +6,7 @@ import os
 import sys
 
 from app.config import ConfigError, Settings
-from scripts.setup import ROOT, check, read, save
+from scripts.setup import ROOT, check_services, read, save
 
 URL = "https://api.tokenrouter.com/v1"
 MODEL = "deepseek/deepseek-v4.1-flash-1214-free"
@@ -38,9 +38,18 @@ def main():
         path = ROOT / ".env"
         configure(path, "--new-key" in sys.argv)
         print(f"Проверяю Telegram и {MODEL}…", flush=True)
-        result = asyncio.run(check(path))
+        ready, result = asyncio.run(check_services(path))
         print(result)
-        return 0 if result == "Telegram доступен. Модель ответила." else 1
+        try:
+            (ROOT / "runs").mkdir(exist_ok=True)
+            (ROOT / "runs" / "preflight.log").write_text(result + "\n", encoding="utf-8")
+        except OSError:
+            pass
+        if not ready:
+            return 1
+        if not result.endswith("Модель ответила."):
+            print("Запускаю бота. Следующий вопрос снова обратится к модели.")
+        return 0
     except (ConfigError, KeyboardInterrupt, EOFError) as error:
         print(str(error) if isinstance(error, ConfigError) else "Ввод отменён.")
     except Exception:

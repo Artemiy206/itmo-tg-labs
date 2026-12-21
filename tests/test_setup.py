@@ -124,3 +124,24 @@ def test_server_compose_does_not_print_credentials(tmp_path):
     assert result.returncode == 0
     assert not result.stdout
     assert "fictional-key" not in result.stderr and TOKEN not in result.stderr
+
+
+async def test_failure_does_not_block_polling(tmp_path, monkeypatch):
+    path = tmp_path / ".env"
+    save(path, VALUES)
+    bot = MagicMock()
+    bot.get_me = AsyncMock()
+    bot.get_webhook_info = AsyncMock(return_value=MagicMock(url=""))
+    bot.session.close = AsyncMock()
+    monkeypatch.setattr(setup, "create_bot", lambda cfg: bot)
+    session = MagicMock()
+    session.__aenter__.return_value = MagicMock()
+    response = session.__aenter__.return_value.post.return_value.__aenter__.return_value
+    response.status = 429
+    response.headers = {}
+    response.json.return_value = {"error": "fictional-key"}
+    monkeypatch.setattr(setup, "ClientSession", lambda: session)
+    ready, message = await setup.check_services(path)
+    assert ready and "HTTP 429" in message and "fictional-key" not in message
+    bot.get_webhook_info.return_value.url = "https://example.org"
+    assert not (await setup.check_services(path))[0]

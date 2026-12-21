@@ -43,10 +43,16 @@ def test_reject_other_provider(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("message", "code"),
-    [("Telegram доступен. Модель ответила.", 0), ("Telegram доступен. Ошибка.", 1)],
+    ("ready", "message", "code"),
+    [
+        (True, "Telegram доступен. Модель ответила.", 0),
+        (True, "Telegram доступен. HTTP 429.", 0),
+        (False, "Telegram отклонил токен.", 1),
+        (False, "Нужно отключить webhook.", 1),
+    ],
 )
-def test_preflight(monkeypatch, message, code):
+def test_preflight(tmp_path, monkeypatch, ready, message, code):
+    monkeypatch.setattr(tr, "ROOT", tmp_path)
     monkeypatch.setattr(tr, "configure", Mock())
-    monkeypatch.setattr(tr, "check", AsyncMock(return_value=message))
+    monkeypatch.setattr(tr, "check_services", AsyncMock(return_value=(ready, message)))
     assert tr.main() == code

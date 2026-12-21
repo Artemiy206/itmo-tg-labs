@@ -1,5 +1,6 @@
 import os
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 
@@ -22,6 +23,7 @@ def run_command(
     interactive: bool = False,
     input_text: str | None = None,
     error_prefix: str | None = None,
+    diagnose: Callable[[str], str] | None = None,
 ) -> str:
     try:
         result = subprocess.run(
@@ -45,6 +47,8 @@ def run_command(
     if result.returncode:
         # Вывод сторонних программ может содержать env и токены; не печатаем его.
         message = f"{label}: команда завершилась с кодом {result.returncode}."
+        if diagnose:
+            message += " " + diagnose(result.stderr or "")
         if error_prefix:
             detail = next(
                 (

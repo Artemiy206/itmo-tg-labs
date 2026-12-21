@@ -94,6 +94,11 @@ def save(path, inputs):
 
 
 async def check(path):
+    return (await check_services(path))[1]
+
+
+async def check_services(path):
+    ready = False
     data = read(path)
     token = data.get("BOT_TOKEN") or ""
     if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
@@ -114,6 +119,7 @@ async def check(path):
                 await bot.get_me()
                 webhook = await bot.get_webhook_info()
                 telegram = "Telegram доступен."
+                ready = not webhook.url
                 if webhook.url:
                     telegram = "Telegram доступен. Для polling нужно отключить webhook."
         finally:
@@ -123,9 +129,9 @@ async def check(path):
     except Exception:
         telegram = "Проверьте токен, сеть и прокси Telegram."
     if not complete:
-        return telegram + " Данные API пока не заполнены."
+        return ready, telegram + " Данные API пока не заполнены."
     if not cfg.llm_base_url.startswith("https://"):
-        return telegram + " Укажите HTTPS-адрес внешнего API."
+        return ready, telegram + " Укажите HTTPS-адрес внешнего API."
     try:
         async with asyncio.timeout(35), ClientSession() as session:
             await Client(session, cfg).complete(
@@ -135,13 +141,13 @@ async def check(path):
                 ],
                 0.3,
             )
-        return telegram + " Модель ответила."
+        return ready, telegram + " Модель ответила."
     except TimeoutError:
-        return telegram + " Истекло время ожидания модели."
+        return ready, telegram + " Истекло время ожидания модели."
     except ModelError as exc:
-        return telegram + " " + str(exc)
+        return ready, telegram + " " + (exc.detail or str(exc))
     except Exception:
-        return telegram + " Проверьте подключение к API."
+        return ready, telegram + " Проверьте подключение к API."
 
 
 def terminal(path, *, api_only=False):

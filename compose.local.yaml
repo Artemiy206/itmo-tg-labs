@@ -2,3 +2,8 @@ services:
   db:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+# При конфликте со старой БД можно выбрать отдельный том, сохранив исходный.
+volumes:
+  postgres_data:
+    name: "${COMPOSE_PROJECT_NAME}_postgres_data${LOCAL_DB_SUFFIX:-}"
