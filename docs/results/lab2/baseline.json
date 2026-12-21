@@ -1,0 +1,167 @@
+{
+  "model": "Ternary-Bonsai-2.5-27B-Q2_0.gguf",
+  "context": {
+    "now": "2026-10-12T09:00:00+03:00",
+    "timezone": "Europe/Moscow"
+  },
+  "temperature": 0,
+  "seed": 42,
+  "change": "",
+  "results": [
+    {
+      "id": "weather_1",
+      "query": "Какая сейчас погода в Санкт-Петербурге?",
+      "expected_action": "get_weather",
+      "expected_arguments": {
+        "city": "Санкт-Петербург"
+      },
+      "action": "clarify",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"clarify\"\n}",
+      "match": false,
+      "ok": false
+    },
+    {
+      "id": "weather_2",
+      "query": "Нужен ли сегодня зонт в Казани?",
+      "expected_action": "get_weather",
+      "expected_arguments": {
+        "city": "Казань"
+      },
+      "action": "clarify",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"clarify\"\n}",
+      "match": false,
+      "ok": false
+    },
+    {
+      "id": "weather_3",
+      "query": "Сколько сейчас градусов в Тбилиси, Грузия?",
+      "expected_action": "get_weather",
+      "expected_arguments": {
+        "city": "Тбилиси, Грузия"
+      },
+      "action": "clarify",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"clarify\"\n}",
+      "match": false,
+      "ok": false
+    },
+    {
+      "id": "schedule_1",
+      "query": "Какие занятия у меня сегодня?",
+      "expected_action": "get_schedule",
+      "expected_arguments": {
+        "date": "2026-10-12"
+      },
+      "action": "clarify",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"clarify\"\n}",
+      "match": false,
+      "ok": false
+    },
+    {
+      "id": "schedule_2",
+      "query": "Покажи расписание на завтра.",
+      "expected_action": "get_schedule",
+      "expected_arguments": {
+        "date": "2026-10-13"
+      },
+      "action": "clarify",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"clarify\"\n}",
+      "match": false,
+      "ok": false
+    },
+    {
+      "id": "schedule_3",
+      "query": "Есть ли у меня пары в ближайшее воскресенье?",
+      "expected_action": "get_schedule",
+      "expected_arguments": {
+        "date": "2026-10-18"
+      },
+      "action": "clarify",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"clarify\"\n}",
+      "match": false,
+      "ok": false
+    },
+    {
+      "id": "reminder_1",
+      "query": "Напомни завтра в 18:30 отправить отчёт.",
+      "expected_action": "add_reminder",
+      "expected_arguments": {
+        "text": "отправить отчёт",
+        "remind_at": "2026-10-13T18:30:00+03:00"
+      },
+      "action": "clarify",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"clarify\"\n}",
+      "match": false,
+      "ok": false
+    },
+    {
+      "id": "reminder_2",
+      "query": "Напомни 15 октября в 09:00 проверить расписание.",
+      "expected_action": "add_reminder",
+      "expected_arguments": {
+        "text": "проверить расписание",
+        "remind_at": "2026-10-15T09:00:00+03:00"
+      },
+      "action": "clarify",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"clarify\"\n}",
+      "match": false,
+      "ok": false
+    },
+    {
+      "id": "reminder_3",
+      "query": "Через два часа напомни сделать перерыв.",
+      "expected_action": "add_reminder",
+      "expected_arguments": {
+        "text": "сделать перерыв",
+        "remind_at": "2026-10-12T11:00:00+03:00"
+      },
+      "action": "clarify",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"clarify\"\n}",
+      "match": false,
+      "ok": false
+    },
+    {
+      "id": "respond_1",
+      "query": "Кратко объясни разницу между списком и кортежем в Python.",
+      "expected_action": "respond",
+      "expected_arguments": {},
+      "action": "respond",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"respond\"\n}",
+      "match": true,
+      "ok": true
+    },
+    {
+      "id": "respond_2",
+      "query": "Переведи на английский: лабораторная работа завершена.",
+      "expected_action": "respond",
+      "expected_arguments": {},
+      "action": "respond",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"respond\"\n}",
+      "match": true,
+      "ok": true
+    },
+    {
+      "id": "clarify_1",
+      "query": "Напомни вечером про лабораторную.",
+      "expected_action": "clarify",
+      "expected_arguments": {},
+      "action": "clarify",
+      "arguments": {},
+      "raw": "{\n  \"action\": \"clarify\"\n}",
+      "match": true,
+      "ok": true
+    }
+  ],
+  "routing": 3,
+  "arguments": 0
+}
